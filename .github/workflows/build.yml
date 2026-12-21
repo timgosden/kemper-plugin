@@ -1,0 +1,62 @@
+name: Build Mac plugin
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure
+        run: >
+          cmake -S . -B build -G Xcode
+          -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"
+          -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0
+          -DPLAYER_BUILD_SHOT=ON
+
+      - name: Build
+        run: cmake --build build --config Release --target PlayerLink_AU PlayerLink_VST3
+
+      - name: Self test
+        run: |
+          cmake --build build --config Release --target PlayerShot
+          "$(find build -type f -name PlayerShot | head -1)" selftest
+
+      - name: Sign (ad hoc) and package
+        run: |
+          mkdir dist
+          cp -R "build/PlayerLink_artefacts/Release/AU/Player Link.component" dist/
+          cp -R "build/PlayerLink_artefacts/Release/VST3/Player Link.vst3" dist/
+          codesign --force --deep -s - "dist/Player Link.component"
+          codesign --force --deep -s - "dist/Player Link.vst3"
+          cp Tools/install.command dist/
+          chmod +x dist/install.command
+          cd dist && zip -r -y ../PlayerLink-mac.zip .
+
+      - name: Check the Audio Unit loads
+        run: |
+          mkdir -p ~/Library/Audio/Plug-Ins/Components
+          cp -R "dist/Player Link.component" ~/Library/Audio/Plug-Ins/Components/
+          killall -9 AudioComponentRegistrar 2>/dev/null || true
+          auval -v aufx PlLk NCAU
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PlayerLink-mac
+          path: PlayerLink-mac.zip
+
+      - name: Publish latest build
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete latest --yes --cleanup-tag || true
+          gh release create latest PlayerLink-mac.zip --title "Latest build" --notes "Built from ${GITHUB_SHA::7}" --prerelease --target "$GITHUB_SHA"

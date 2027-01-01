@@ -1,6 +1,6 @@
 # Player Link
 
-A Logic Pro Audio Unit (audio effect, Norcoast Audio) for the Kemper Profiler Player.
+A Logic Pro Audio Unit (audio effect, listed under Tim Gosden) for the Kemper Profiler Player.
 Put it on a guitar track and it remembers which rig, effects and knob settings that song
 uses on the Player, then sends them when the project opens or playback starts.
 

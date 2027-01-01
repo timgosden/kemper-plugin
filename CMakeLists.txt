@@ -32,7 +32,7 @@ set(PLAYER_SOURCES
 
 # An audio effect, so it sits on the guitar track (and later sends that track to the Player).
 juce_add_plugin(PlayerLink
-    COMPANY_NAME "Norcoast Audio"
+    COMPANY_NAME "Tim Gosden"   # the maker Logic lists it under: Tim's own tools, apart from Norcoast Audio's products. The codes stay, so songs and presets still find it
     BUNDLE_ID "com.norcoast.playerlink"
     PLUGIN_MANUFACTURER_CODE NCAU
     PLUGIN_CODE PlLk
